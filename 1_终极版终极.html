@@ -1,0 +1,2258 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>梦想之家装修报价对比系统</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://unpkg.com/xlsx/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+            padding: 15px;
+            font-size: 14px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 5px 25px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+        }
+        
+        header {
+            background: linear-gradient(135deg, #2c3e50, #4a6491);
+            color: white;
+            padding: 25px 20px;
+            text-align: center;
+        }
+        
+        h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+            font-weight: 800;
+            letter-spacing: 1px;
+        }
+        
+        .subtitle {
+            font-size: 15px;
+            opacity: 0.9;
+            margin-bottom: 15px;
+            font-weight: 500;
+        }
+        
+        .customer-info {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            padding: 18px;
+            margin-top: 18px;
+            text-align: left;
+        }
+        
+        .customer-info h3 {
+            font-size: 17px;
+            margin-bottom: 12px;
+            color: white;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+            padding-bottom: 10px;
+        }
+        
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+        
+        .info-item {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .info-item label {
+            font-size: 13px;
+            margin-bottom: 6px;
+            opacity: 0.9;
+        }
+        
+        .info-item input, .info-item select {
+            padding: 9px 12px;
+            border: none;
+            border-radius: 4px;
+            font-size: 14px;
+            background: rgba(255, 255, 255, 0.95);
+        }
+        
+        .price-tiers {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .tier {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 8px;
+            padding: 15px 18px;
+            min-width: 160px;
+            text-align: center;
+            transition: transform 0.3s, background 0.3s;
+            flex: 1;
+            max-width: 300px;
+            cursor: pointer;
+            border: 2px solid transparent;
+        }
+        
+        .tier:hover {
+            transform: translateY(-3px);
+            background: rgba(255, 255, 255, 0.25);
+        }
+        
+        .tier.active {
+            border-color: white;
+            background: rgba(255, 255, 255, 0.3);
+        }
+        
+        .tier h3 {
+            font-size: 20px;
+            margin-bottom: 8px;
+        }
+        
+        .tier p {
+            font-size: 13px;
+            line-height: 1.4;
+        }
+        
+        .tier-price {
+            font-size: 16px;
+            font-weight: 700;
+            margin-top: 5px;
+        }
+        
+        .tier-high { border-left: 4px solid #e74c3c; }
+        .tier-mid { border-left: 4px solid #f39c12; }
+        .tier-low { border-left: 4px solid #27ae60; }
+        
+        .controls {
+            padding: 18px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #eaeaea;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        
+        .btn-group {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        
+        .btn {
+            padding: 11px 20px;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s;
+            font-size: 15px;
+            white-space: nowrap;
+        }
+        
+        .btn-primary {
+            background: #3498db;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #2980b9;
+            transform: translateY(-2px);
+        }
+        
+        .btn-success {
+            background: #27ae60;
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background: #219653;
+            transform: translateY(-2px);
+        }
+        
+        .btn-warning {
+            background: #f39c12;
+            color: white;
+        }
+        
+        .btn-warning:hover {
+            background: #e67e22;
+            transform: translateY(-2px);
+        }
+        
+        .summary {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 600;
+            font-size: 17px;
+            color: #2c3e50;
+            flex-wrap: wrap;
+        }
+        
+        .total-price {
+            font-size: 24px;
+            color: #e74c3c;
+            font-weight: 800;
+        }
+        
+        .table-container {
+            overflow-x: auto;
+            padding: 0 10px 15px;
+            max-height: 60vh;
+            overflow-y: auto;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 1300px;
+        }
+        
+        thead {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        
+        th {
+            background: #2c3e50;
+            color: white;
+            font-weight: 600;
+            text-align: left;
+            padding: 15px 10px;
+            font-size: 13px;
+            border-right: 1px solid #3a506b;
+            white-space: nowrap;
+        }
+        
+        th:last-child {
+            border-right: none;
+        }
+        
+        td {
+            padding: 13px 10px;
+            border-bottom: 1px solid #eaeaea;
+            vertical-align: top;
+            font-size: 13px;
+        }
+        
+        tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        
+        tr:hover {
+            background-color: #f0f7ff;
+        }
+        
+        .section-header {
+            background-color: #ecf0f1 !important;
+            font-weight: 700;
+            font-size: 15px;
+            color: #2c3e50;
+        }
+        
+        .section-header td {
+            padding: 12px;
+        }
+        
+        .brand-tier {
+            display: block;
+            margin-bottom: 4px;
+            padding: 3px 6px;
+            border-radius: 3px;
+            font-size: 12px;
+            line-height: 1.3;
+        }
+        
+        .tier-high .brand-tier { background-color: #ffeaea; border-left: 3px solid #e74c3c; }
+        .tier-mid .brand-tier { background-color: #fff4e6; border-left: 3px solid #f39c12; }
+        .tier-low .brand-tier { background-color: #e8f7ee; border-left: 3px solid #27ae60; }
+        
+        .quantity-input {
+            width: 75px;
+            padding: 8px 9px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+            text-align: center;
+        }
+        
+        .quantity-input:focus {
+            outline: none;
+            border-color: #3498db;
+            box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.2);
+        }
+        
+        .price-cell {
+            font-weight: 600;
+            color: #2c3e50;
+            white-space: nowrap;
+        }
+        
+        .amount-cell {
+            font-weight: 700;
+            color: #e74c3c;
+            white-space: nowrap;
+        }
+        
+        .tier-select {
+            padding: 8px 11px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 13px;
+            background: white;
+            cursor: pointer;
+            width: 100%;
+            min-width: 100px;
+        }
+        
+        .tier-select:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+        
+        .tier-select option[value="high"] { background-color: #ffeaea; }
+        .tier-select option[value="mid"] { background-color: #fff4e6; }
+        .tier-select option[value="low"] { background-color: #e8f7ee; }
+        
+        .footer {
+            padding: 18px;
+            background: #f8f9fa;
+            border-top: 1px solid #eaeaea;
+            text-align: center;
+            color: #7f8c8d;
+            font-size: 14px;
+        }
+        
+        .instructions {
+            background: #f0f7ff;
+            border-left: 4px solid #3498db;
+            padding: 15px 18px;
+            margin: 18px;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        .instructions h3 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+        
+        .instructions ul {
+            padding-left: 20px;
+        }
+        
+        .instructions li {
+            margin-bottom: 8px;
+        }
+        
+        .mobile-only {
+            display: none;
+        }
+        
+        .mobile-view-toggle {
+            display: none;
+            margin: 10px auto;
+            padding: 8px 15px;
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        /* 移动端优化 */
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+                font-size: 13px;
+            }
+            
+            h1 {
+                font-size: 22px;
+            }
+            
+            .subtitle {
+                font-size: 14px;
+            }
+            
+            .price-tiers {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .tier {
+                width: 100%;
+                max-width: 100%;
+            }
+            
+            .controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .btn-group {
+                justify-content: center;
+            }
+            
+            .btn {
+                padding: 10px 16px;
+                font-size: 14px;
+                flex: 1;
+                justify-content: center;
+            }
+            
+            .summary {
+                flex-direction: column;
+                align-items: center;
+                text-align: center;
+                margin-top: 10px;
+            }
+            
+            .total-price {
+                font-size: 22px;
+            }
+            
+            .info-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .table-container {
+                max-height: 50vh;
+            }
+            
+            th, td {
+                padding: 11px 9px;
+                font-size: 12px;
+            }
+            
+            .brand-tier {
+                font-size: 11px;
+            }
+            
+            .quantity-input {
+                width: 65px;
+                padding: 7px;
+                font-size: 13px;
+            }
+            
+            .tier-select {
+                padding: 7px 9px;
+                font-size: 12px;
+                min-width: 90px;
+            }
+            
+            .mobile-view-toggle {
+                display: block;
+            }
+            
+            .mobile-only {
+                display: block;
+            }
+            
+            .desktop-only {
+                display: none;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .btn-group {
+                flex-direction: column;
+            }
+            
+            .btn {
+                width: 100%;
+            }
+            
+            .quantity-input {
+                width: 60px;
+            }
+            
+            .tier-select {
+                min-width: 80px;
+            }
+        }
+        
+        /* 平板优化 */
+        @media (min-width: 769px) and (max-width: 1024px) {
+            .info-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .table-container {
+                max-height: 55vh;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>梦想之家装修报价对比系统</h1>
+            <div class="subtitle">高中低三档主材报价对比 | 自由选择 | 自动计算 | 一键导出</div>
+            
+            <div class="customer-info">
+                <h3><i class="fas fa-user-circle"></i> 客户基本信息</h3>
+                <div class="info-grid">
+                    <div class="info-item">
+                        <label for="community">小区名称</label>
+                        <input type="text" id="community" placeholder="请输入小区名称">
+                    </div>
+                    <div class="info-item">
+                        <label for="area">房屋面积 (㎡)</label>
+                        <input type="number" id="area" min="0" step="0.01" placeholder="请输入面积" value="100" onchange="autoCalculateQuantities()">
+                    </div>
+                    <div class="info-item">
+                        <label for="layout">户型</label>
+                        <select id="layout" onchange="autoCalculateQuantities()">
+                            <option value="1室1厅">1室1厅</option>
+                            <option value="2室1厅" selected>2室1厅</option>
+                            <option value="2室2厅">2室2厅</option>
+                            <option value="3室1厅">3室1厅</option>
+                            <option value="3室2厅">3室2厅</option>
+                            <option value="4室2厅">4室2厅</option>
+                        </select>
+                    </div>
+                    <div class="info-item">
+                        <label for="bathroomCount">卫生间数量</label>
+                        <input type="number" id="bathroomCount" min="1" max="5" value="1" onchange="autoCalculateQuantities()">
+                    </div>
+                    <div class="info-item">
+                        <label for="balconyCount">阳台数量</label>
+                        <input type="number" id="balconyCount" min="1" max="5" value="1" onchange="autoCalculateQuantities()">
+                    </div>
+                    <div class="info-item">
+                        <label for="customerName">客户姓名</label>
+                        <input type="text" id="customerName" placeholder="请输入客户姓名">
+                    </div>
+                </div>
+            </div>
+            
+            <div class="price-tiers">
+                <div class="tier tier-high" id="tierHigh" onclick="setAllTiers('high')">
+                    <h3>尊享版</h3>
+                    <p>国际一线品牌 · 顶级工艺 · ENF级环保</p>
+                    <p class="tier-price">参考价: 1100-1300元/㎡</p>
+                </div>
+                <div class="tier tier-mid active" id="tierMid" onclick="setAllTiers('mid')">
+                    <h3>悦享版</h3>
+                    <p>国内知名品牌 · 标准工艺 · 优质环保</p>
+                    <p class="tier-price">参考价: 900-1100元/㎡</p>
+                </div>
+                <div class="tier tier-low" id="tierLow" onclick="setAllTiers('low')">
+                    <h3>舒享版</h3>
+                    <p>经济实用品牌 · 基础工艺 · 环保达标</p>
+                    <p class="tier-price">参考价: 700-900元/㎡</p>
+                </div>
+            </div>
+        </header>
+        
+        <div class="instructions">
+            <h3><i class="fas fa-info-circle"></i> 使用说明</h3>
+            <ul>
+                <li>点击上方"尊享版"、"悦享版"、"舒享版"可一键切换所有项目档次</li>
+                <li>每个项目也可独立选择高、中、低三个档次</li>
+                <li>修改"工程量"后系统自动计算"金额"</li>
+                <li>瓦工工费：尊享版=面积×80元 + (卫生间+阳台)×1500元；悦享/舒享版=面积×60元 + (卫生间+阳台)×1500元</li>
+                <li>墙砖工程量：尊享版=卫生间40+厨房35+阳台40；悦享/舒享版=卫生间80+厨房70+阳台80</li>
+                <li>输入房屋面积后，系统会自动生成部分项目的工程量（可手动修改）</li>
+                <li>总价自动汇总，实时更新</li>
+                <li>点击"导出Excel"按钮下载完整报价单</li>
+                <li>点击"计算总价"更新所有项目金额汇总</li>
+            </ul>
+        </div>
+        
+        <button class="mobile-view-toggle" id="mobileToggle">
+            <i class="fas fa-exchange-alt"></i> 切换表格视图
+        </button>
+        
+        <div class="controls">
+            <div class="btn-group">
+                <button class="btn btn-primary" id="calculateBtn">
+                    <i class="fas fa-calculator"></i> 计算总价
+                </button>
+                <button class="btn btn-success" id="exportBtn">
+                    <i class="fas fa-file-excel"></i> 导出Excel
+                </button>
+                <button class="btn btn-warning" id="resetBtn">
+                    <i class="fas fa-redo"></i> 重置数据
+                </button>
+                <button class="btn btn-primary" id="autoCalcBtn">
+                    <i class="fas fa-sync-alt"></i> 重新生成工程量
+                </button>
+            </div>
+            
+            <div class="summary">
+                <span>报价总计：</span>
+                <span class="total-price" id="totalPrice">¥0.00</span>
+            </div>
+        </div>
+        
+        <div class="table-container">
+            <table id="priceTable">
+                <thead>
+                    <tr>
+                        <th width="40">序号</th>
+                        <th width="80">项目</th>
+                        <th width="110">项目名称</th>
+                        <th width="140">品牌</th>
+                        <th width="90">产地</th>
+                        <th width="130">规格</th>
+                        <th width="120">环保等级</th>
+                        <th width="120">材质</th>
+                        <th width="200">施工工艺说明</th>
+                        <th width="50">单位</th>
+                        <th width="80">单价</th>
+                        <th width="80">工程量</th>
+                        <th width="90">金额</th>
+                        <th width="100" class="desktop-only">选择档次</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    <!-- 表格数据将通过JavaScript动态生成 -->
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="footer">
+            <p>2026梦想之家自装商场 | 报价单仅供参考，实际价格以合同为准 | 服务热线: 17888500885</p>
+            <p style="margin-top: 8px; font-size: 13px;">* 报价不含个性化设计、全屋智能、特殊墙面处理等项目</p>
+        </div>
+    </div>
+
+    <script>
+        // 装修报价数据 - 合并高中低三档
+        const priceData = [
+            // 水电改造系统 (1-7)
+            {
+                id: 1,
+                category: "水电改造",
+                name: "水路预收",
+                brand: { high: "伟星", mid: "金牛", low: "中财" },
+                origin: { high: "浙江", mid: "武汉", low: "杭州" },
+                specification: { high: "抗菌禧管20mm/25mm", mid: "蓝宝石PRO+ 20mm/25mm", low: "3防管Z-HOME系列 20mm/25mm" },
+                ecoLevel: { high: "食用级环保材质", mid: "食用级环保材质", low: "中国环境标志十环认证" },
+                material: { high: "PPR环保原料", mid: "PPR环保原料", low: "PPR环保原料" },
+                process: "1.水管入户切断全换，主管道25mm，支管20mm；<br>2.开槽横平竖直（横槽不能＞800mm）冷热水管的中心点距离150mm，上下偏差≤3mm。",
+                unit: "m",
+                price: { high: 45, mid: 39, low: 36 },
+                quantity: 0,
+                amount: 0,
+                selectedTier: "mid",
+                autoCalc: true,
+                calcRule: "area * 0.7"
+            },
+            {
+                id: 2,
+                category: "水电改造",
+                name: "强电预收",
+                brand: { high: "郑三厂", mid: "郑三厂", low: "郑三厂" },
+                origin: { high: "郑州", mid: "郑州", low: "郑州" },
+                specification: { high: "单股铜线 2.5mm/4mm", mid: "单股铜线 2.5mm/4mm", low: "单股铜线 2.5mm/4mm" },
+                ecoLevel: { high: "低烟无卤无醛", mid: "低烟无卤无醛", low: "低烟无卤无醛" },
+                material: { high: "PVC线管/无氧铜", mid: "PVC线管/无氧铜", low: "PVC线管/无氧铜" },
+                process: "1.电路局部改造，开关插座照明2.5㎡厨房空调等大功率电器4㎡中央空调6㎡另计；<br>2.开槽横平竖直（横槽不能＞800mm）线盒安装平直，线管与线盒用锁扣连接。",
+                unit: "m",
+                price: { high: 32, mid: 28, low: 25 },
+                quantity: 0,
+                amount: 0,
+                selectedTier: "mid",
+                autoCalc: true,
+                calcRule: "area * 1.2"
+            },
+            {
+                id: 3,
+                category: "水电改造",
+                name: "弱电预收",
+                brand: { high: "", mid: "", low: "" },
+                origin: { high: "", mid: "", low: "" },
+                specification: { high: "超六类网线", mid: "超六类网线", low: "超六类网线" },
+                ecoLevel: { high: "", mid: "", low: "" },
+                material: { high: "", mid: "", low: "" },
+                process: "1.网线根据设计位置提前规划到位；<br>2.强弱电距离30-50CM，交叉部分锡箔纸缠绕，施工结束拍摄做360存档。",
+                unit: "m",
+                price: { high: 32, mid: 28, low: 25 },
+                quantity: 0,
+                amount: 0,
+                selectedTier: "mid",
+                autoCalc: true,
+                calcRule: "30"
+            },
+            {
+                id: 4,
+                category: "水电改造",
+                name: "弱电箱开箱体",
+                brand: { high: "伟星", mid: "金牛", low: "中财" },
+                origin: { high: "浙江", mid: "武汉", low: "杭州" },
+                specification: { high: "300mm*400mm 据现场情况而定", mid: "300mm*400mm 据现场情况而定", low: "300mm*400mm 据现场情况而定" },
+                ecoLevel: { high: "无公害", mid: "无公害", low: "无公害" },
+                material: { high: "PVC多媒体专用箱", mid: "PVC多媒体专用箱", low: "PVC多媒体专用箱" },
+                process: "1.弱电箱移位或扩大，换箱体，承重墙另计。",
+                unit: "项",
+                price: { high: 450, mid: 450, low: 420 },
+                quantity: 0,
+                amount: 0,
+                selectedTier: "mid",
+                autoCalc: true,
+                calcRule: "0"
+            },
+            {
+                id: 5,
+                category: "水电改造",
+                name: "强电箱移位",
+                brand: { high: "郑三厂", mid: "郑三厂", low: "郑三厂" },
+                origin: { high: "郑州", mid: "郑州", low: "郑州" },
+                specification: { high: "单股铜线 2.5mm/4mm", mid: "单股铜线 2.5mm/4mm", low: "单股铜线 2.5mm/4mm" },
+                ecoLevel: { high: "低烟无卤无醛", mid: "低烟无卤无醛", low: "低烟无卤无醛" },
+                material: { high: "PVC线管/无氧铜", mid: "PVC线管/无氧铜", low: "PVC线管/无氧铜" },
+                process: "1.强电箱移位（一米之内）保留原始空开电闸，承重墙另计。",
+                unit: "项",
+                price: { high: 900, mid: 880, low: 800 },
+                quantity: 0,
+                amount: 0,
+                selectedTier: "mid",
+                autoCalc: true,
+                calcRule: "0"
+            },
+            {
+                id: 6,
+                category: "水电改造",
+                name: "改下水",
+                brand: { high: "伟星", mid: "金牛", low: "中财" },
+                origin: { high: "浙江", mid: "武汉", low: "杭州" },
+                specification: { high: "110mm/50mm管", mid: "110mm/50mm管", low: "110mm/50mm管" },
+                ecoLevel: { high: "无公害", mid: "无公害", low: "无公害" },
+                material: { high: "PVC环保下水管", mid: "PVC环保下水管", low: "PVC环保下水管" },
+                process: "1.卫生间洗手盆改墙排下水，洗衣机下水。",
+                unit: "项",
+                price: { high: 150, mid: 150, low: 150 },
+                quantity: 0,
+                amount: 0,
+                selectedTier: "mid",
+                autoCalc: true,
+                calcRule: "bathroomCount + 1"
+            },
+            {
+                id: 7,
+                category: "水电改造",
+                name: "预埋50管",
+                brand: { high: "", mid: "", low: "" },
+                origin: { high: "", mid: "", low: "" },
+                specification: { high: "110mm/50mm管", mid: "110mm/50mm管", low: "110mm/50mm管" },
+                ecoLevel: { high: "", mid: "", low: "" },
+                material: { high: "", mid: "", low: "" },
+                process: "1.直饮机50穿线管，电视50穿线管。",
+                unit: "项",
+                price: { high: 150, mid: 150, low: 150 },
+                quantity: 0,
+                amount: 0,
+                selectedTier: "mid",
+                autoCalc: true,
+                calcRule: "0"
+            },
+            // 防水系统 (8-9)
+            {
+                id: 8,
+                category: "防水",
+                name: "墙地面防水",
+                brand: { high: "咖乐防水", mid: "咖乐防水", low: "雨虹防水" },
+                origin: { high: "重庆", mid: "重庆", low: "北京" },
+                specification: { high: "聚合物水泥防水", mid: "聚合物水泥防水", low: "聚合物水泥防水" },
+                ecoLevel: { high: "环境标志认证", mid: "环境标志认证", low: "中国环境标志十环认证" },
+                material: { high: "墙刚地柔", mid: "墙刚地柔", low: "墙刚地柔" },
+                process: "1.水不漏填缝，刷防水涂料2两遍；<br>2.卫生间通刷1.8m，厨房阳台有水口的区域局部刷防潮。",
+                unit: "㎡",
+                price: { high: 40, mid: 40, low: 35 },
+                quantity: 0,
+                amount: 0,
+                selectedTier: "mid",
+                autoCalc: true,
+                calcRule: "bathroomCount * 20"
+            },
+            // 地暖系统 (9-12)
+            {
+                id: 9,
+                category: "地暖",
+                name: "地暖",
+                brand: { high: "伟星", mid: "金牛", low: "中财" },
+                origin: { high: "浙江", mid: "武汉", low: "杭州" },
+                specification: { high: "I型地暖管（杏黄）", mid: "宝蓝色地暖管", low: "玛瑙红1.9壁厚" },
+                ecoLevel: { high: "食用级环保材质", mid: "绿色环保材质", low: "中国环境标志十环认证" },
+                material: { high: "PE-RT耐热聚乙烯管", mid: "PE-RT耐热聚乙烯管", low: "PE-RT耐热聚乙烯管" },
+                process: "1.分水器（59-1铜）挤塑板1.8厚（白色）盘管间距20公分，15平方/每路分水器。",
+                unit: "㎡",
+                price: { high: 98, mid: 78, low: 70 },
+                quantity: 0,
+                amount: 0,
+                selectedTier: "mid",
+                autoCalc: true,
+                calcRule: "area * 0.65"
+            },
+            {
+                id: 10,
+                category: "地暖",
+                name: "主管道",
+                brand: { high: "", mid: "", low: "" },
+                origin: { high: "", mid: "", low: "" },
+                specification: { high: "抗菌禧管（NA PPR）25mm", mid: "蓝宝石PRO+ 25mm", low: "3防管Z-HOME系列 25mm" },
+                ecoLevel: { high: "", mid: "食用级环保材质", low: "" },
+                material: { high: "PPR环保原料", mid: "PPR环保原料", low: "PPR环保原料" },
+                process: "1.主管道改到卫生间/厨房。",
+                unit: "m",
+                price: { high: 58, mid: 48, low: 45 },
+                quantity: 15,
+                amount: 0,
+                selectedTier: "mid"
+            },
+            {
+                id: 11,
+                category: "地暖",
+                name: "开箱体",
+                brand: { high: "人工开箱体", mid: "人工开箱体", low: "人工开箱体" },
+                origin: { high: "", mid: "", low: "" },
+                specification: { high: "据现场尺寸而定", mid: "据现场尺寸而定", low: "据现场尺寸而定" },
+                ecoLevel: { high: "", mid: "", low: "" },
+                material: { high: "", mid: "", low: "" },
+                process: "1.嵌入分水器开箱体，承重墙另计。",
+                unit: "个",
+                price: { high: 480, mid: 480, low: 480 },
+                quantity: 1,
+                amount: 0,
+                selectedTier: "mid"
+            },
+            {
+                id: 12,
+                category: "地暖",
+                name: "空回填",
+                brand: { high: "孟电/平原", mid: "孟电/平原", low: "孟电/平原" },
+                origin: { high: "河南", mid: "河南", low: "河南" },
+                specification: { high: "据现场尺寸而定", mid: "据现场尺寸而定", low: "据现场尺寸而定" },
+                ecoLevel: { high: "无公害", mid: "无公害", low: "无公害" },
+                material: { high: "水泥大沙", mid: "水泥大沙", low: "水泥大沙" },
+                process: "1.不做地暖的区域（如柜子下面，阳台，厨房，卫生间）水泥沙浆回填。",
+                unit: "㎡",
+                price: { high: 30, mid: 30, low: 30 },
+                quantity: 0,
+                amount: 0,
+                selectedTier: "mid",
+                autoCalc: true,
+                calcRule: "area * 0.1"
+            },
+            // 木工系统 (13-19)
+            {
+                id: 13,
+                category: "木工",
+                name: "石膏板做平顶",
+                brand: { high: "圣戈班杰科石膏板", mid: "可耐福精装石膏板", low: "泰山石膏板" },
+                origin: { high: "上海", mid: "德国", low: "山东" },
+                specification: { high: "1220mm*2440mm 厚9.5mm", mid: "1220mm*2440mm 厚9.5mm", low: "1220mm*2440mm 厚9.5mm" },
+                ecoLevel: { high: "中国环境标志十环认证", mid: "ENF级", low: "E0级" },
+                material: { high: "牛皮纸材质/脱硫石膏", mid: "牛皮纸材质/脱硫石膏", low: "牛皮纸材质/脱硫石膏" },
+                process: "1.轻钢龙骨做框架，局部异型造型木龙骨打底，石膏板饰面；<br>2.接缝处倒V型缝，拐角处整版套割，底板托侧板，石膏板自攻钉固定。",
+                unit: "㎡",
+                price: { high: 158, mid: 118, low: 108 },
+                quantity: 0,
+                amount: 0,
+                selectedTier: "mid"
+            },
+            {
+                id: 14,
+                category: "木工",
+                name: "石膏板直线吊顶",
+                brand: { high: "圣戈班杰科轻钢龙骨", mid: "可耐福轻钢龙骨", low: "泰山轻钢龙骨" },
+                origin: { high: "", mid: "", low: "" },
+                specification: { high: "主骨/副骨边沿龙骨", mid: "主骨/副骨边沿龙骨", low: "主骨/副骨边沿龙骨" },
+                ecoLevel: { high: "", mid: "", low: "" },
+                material: { high: "优质连续热镀锌钢", mid: "优质连续热镀锌钢", low: "优质连续热镀锌钢" },
+                process: "1.轻钢龙骨做框架，局部异型造型木龙骨打底，石膏板饰面；<br>2.接缝处倒V型缝，拐角处整版套割，底板托侧板，石膏板自攻钉固定。",
+                unit: "m",
+                price: { high: 158, mid: 118, low: 108 },
+                quantity: 0,
+                amount: 0,
+                selectedTier: "mid"
+            },
+            {
+                id: 15,
+                category: "木工",
+                name: "无主灯悬浮吊顶",
+                brand: { high: "圣戈班杰科欧松板", mid: "可耐福欧松板", low: "泰山欧松板" },
+                origin: { high: "", mid: "", low: "" },
+                specification: { high: "1220mm*2440mm 厚15mm", mid: "1220mm*2440mm 厚15mm", low: "1220mm*2440mm 厚15mm" },
+                ecoLevel: { high: "", mid: "", low: "" },
+                material: { high: "松木刨片", mid: "松木刨片", low: "松木刨片" },
+                process: "1.轻钢龙骨做框架，局部异型造型木龙骨打底，石膏板饰面；<br>2.接缝处倒V型缝，拐角处整版套割，底板托侧板，石膏板自攻钉固定。",
+                unit: "㎡",
+                price: { high: 188, mid: 138, low: 128 },
+                quantity: 0,
+                amount: 0,
+                selectedTier: "mid"
+            },
+            {
+                id: 16,
+                category: "木工",
+                name: "吊顶灯带",
+                brand: { high: "雷士照明", mid: "雷士照明", low: "雷士照明" },
+                origin: { high: "广东", mid: "广东", low: "广东" },
+                specification: { high: "型材宽度15mm/20mm", mid: "型材宽度15mm/20mm", low: "型材宽度15mm/20mm" },
+                ecoLevel: { high: "无公害", mid: "无公害", low: "无公害" },
+                material: { high: "LED", mid: "LED", low: "LED" },
+                process: "1.预埋型材，led灯带，含变压器及安装。",
+                unit: "m",
+                price: { high: 60, mid: 60, low: 60 },
+                quantity: 0,
+                amount: 0,
+                selectedTier: "mid"
+            },
+            {
+                id: 17,
+                category: "木工",
+                name: "石膏板双眼皮(2+1)",
+                brand: { high: "圣戈班杰科石膏板", mid: "可耐福精装石膏板", low: "泰山石膏板" },
+                origin: { high: "上海", mid: "德国", low: "山东" },
+                specification: { high: "1220mm*2440mm 厚9.5mm", mid: "1220mm*2440mm 厚9.5mm", low: "1220mm*2440mm 厚9.5mm" },
+                ecoLevel: { high: "中国环境标志十环认证", mid: "ENF级", low: "E0级" },
+                material: { high: "牛皮纸材质/脱硫石膏", mid: "牛皮纸材质/脱硫石膏", low: "牛皮纸材质/脱硫石膏" },
+                process: "1.石膏板双眼皮,层数2+1，≤300mm。",
+                unit: "m",
+                price: { high: 58, mid: 38, low: 35 },
+                quantity: 0,
+                amount: 0,
+                selectedTier: "mid",
+                autoCalc: true,
+                calcRule: "area * 0.55"
+            },
+            {
+                id: 18,
+                category: "木工",
+                name: "窗帘盒",
+                brand: { high: "", mid: "", low: "" },
+                origin: { high: "", mid: "", low: "" },
+                specification: { high: "", mid: "", low: "" },
+                ecoLevel: { high: "", mid: "", low: "" },
+                material: { high: "", mid: "", low: "" },
+                process: "1.细木工板做底石膏板饰面。",
+                unit: "个",
+                price: { high: 380, mid: 350, low: 320 },
+                quantity: 0,
+                amount: 0,
+                selectedTier: "mid",
+                autoCalc: true,
+                calcRule: "3"
+            },
+            // 基础工程 (19-22)
+            {
+                id: 19,
+                category: "基础工程",
+                name: "水泥压力板包立管",
+                brand: { high: "", mid: "", low: "" },
+                origin: { high: "", mid: "", low: "" },
+                specification: { high: "据现场尺寸而定", mid: "据现场尺寸而定", low: "据现场尺寸而定" },
+                ecoLevel: { high: "无公害", mid: "无公害", low: "无公害" },
+                material: { high: "水泥基复合材料", mid: "水泥基复合材料", low: "水泥基复合材料" },
+                process: "1.水泥压力板，水泥砂浆封面；<br>2.专用消音棉静音处理.含阻尼片。",
+                unit: "根",
+                price: { high: 320, mid: 320, low: 320 },
+                quantity: 0,
+                amount: 0,
+                selectedTier: "mid",
+                autoCalc: true,
+                calcRule: "bathroomCount + 2"
+            },
+            {
+                id: 20,
+                category: "基础工程",
+                name: "打孔",
+                brand: { high: "人工打孔", mid: "人工打孔", low: "人工打孔" },
+                origin: { high: "", mid: "", low: "" },
+                specification: { high: "根据现场情况而定75mm/110mm/190mm", mid: "根据现场情况而定75mm/110mm/190mm", low: "根据现场情况而定75mm/110mm/190mm" },
+                ecoLevel: { high: "", mid: "", low: "" },
+                material: { high: "", mid: "", low: "" },
+                process: "1.浴霸，抽油烟机，燃气热水器排气孔，斜孔另计。",
+                unit: "个",
+                price: { high: 60, mid: 60, low: 60 },
+                quantity: 0,
+                amount: 0,
+                selectedTier: "mid",
+                autoCalc: true,
+                calcRule: "4"
+            },
+            {
+                id: 21,
+                category: "基础工程",
+                name: "成品地面保护",
+                brand: { high: "梦想之家专用地膜", mid: "梦想之家专用地膜", low: "梦想之家专用地膜" },
+                origin: { high: "河南", mid: "河南", low: "河南" },
+                specification: { high: "定制尺寸", mid: "定制尺寸", low: "定制尺寸" },
+                ecoLevel: { high: "无公害", mid: "无公害", low: "无公害" },
+                material: { high: "PE塑料膜", mid: "PE塑料膜", low: "PE塑料膜" },
+                process: "1.公司专用地膜。",
+                unit: "㎡",
+                price: { high: 5, mid: 5, low: 5 },
+                quantity: 0,
+                amount: 0,
+                selectedTier: "mid",
+                autoCalc: true,
+                calcRule: "area * 1"
+            },
+            {
+                id: 22,
+                category: "基础工程",
+                name: "垃圾清运",
+                brand: { high: "人工", mid: "人工", low: "人工" },
+                origin: { high: "", mid: "", low: "" },
+                specification: { high: "", mid: "", low: "" },
+                ecoLevel: { high: "", mid: "", low: "" },
+                material: { high: "", mid: "", low: "" },
+                process: "1.垃圾清运到小区物业公司指定垃圾堆放处。",
+                unit: "㎡",
+                price: { high: 5, mid: 5, low: 5 },
+                quantity: 0,
+                amount: 0,
+                selectedTier: "mid",
+                autoCalc: true,
+                calcRule: "area * 1"
+            },
+            // 瓷砖系统 (23-28)
+            {
+                id: 23,
+                category: "砖",
+                name: "大地砖",
+                brand: { high: "萨米特/东鹏", mid: "萨米特/东鹏", low: "怡景阿波罗/星悦" },
+                origin: { high: "", mid: "", low: "广东" },
+                specification: { high: "750*1500", mid: "800*800", low: "800*800" },
+                ecoLevel: { high: "中国环境标志产品认证", mid: "中国环境标志产品认证", low: "中国环境标志产品认证" },
+                material: { high: "全瓷砖", mid: "全瓷砖", low: "全瓷砖" },
+                process: "1.广东砖，萨米特/东鹏。",
+                unit: "㎡",
+                price: { high: 128, mid: 42, low: 36 },
+                quantity: 0,
+                amount: 0,
+                selectedTier: "mid",
+                autoCalc: true,
+                calcRule: "calculateFloorTileQuantity()"
+            },
+            {
+                id: 24,
+                category: "砖",
+                name: "墙砖",
+                brand: { high: "", mid: "", low: "" },
+                origin: { high: "", mid: "", low: "广东" },
+                specification: { high: "600*1200", mid: "400*800", low: "400*800" },
+                ecoLevel: { high: "", mid: "", low: "" },
+                material: { high: "", mid: "", low: "" },
+                process: "1.广东砖，萨米特/东鹏。",
+                unit: "㎡",
+                price: { high: 68, mid: 22, low: 15 },
+                quantity: 0,
+                amount: 0,
+                selectedTier: "mid",
+                autoCalc: true,
+                calcRule: "calculateWallTileQuantity()" // 修改为专用函数
+            },
+            {
+                id: 25,
+                category: "砖",
+                name: "瓦工工费",
+                brand: { high: "人工", mid: "人工", low: "人工" },
+                origin: { high: "", mid: "", low: "" },
+                specification: { high: "", mid: "", low: "" },
+                ecoLevel: { high: "", mid: "", low: "" },
+                material: { high: "", mid: "", low: "" },
+                process: "1.全屋地面通铺，磨边挖孔倒角，卫生间墙地对缝。<br><strong>计算标准：尊享版=面积×80元 + (卫生间+阳台)×1500元<br>悦享/舒享版=面积×60元 + (卫生间+阳台)×1500元</strong>",
+                unit: "项",
+                price: { high: 0, mid: 0, low: 0 },
+                quantity: 1,
+                amount: 0,
+                selectedTier: "mid",
+                isDynamic: true
+            },
+            {
+                id: 26,
+                category: "砖",
+                name: "辅料",
+                brand: { high: "孟电/平原水泥，机制沙，雨虹瓷砖背胶墙固粘结剂", mid: "孟电/平原水泥，机制沙，雨虹瓷砖背胶墙固粘结剂", low: "孟电/平原水泥，机制沙，雨虹瓷砖背胶墙固粘结剂" },
+                origin: { high: "", mid: "", low: "" },
+                specification: { high: "", mid: "", low: "" },
+                ecoLevel: { high: "", mid: "", low: "" },
+                material: { high: "", mid: "", low: "" },
+                process: "1.孟电/平原水泥，机制沙，雨虹瓷砖背胶墙固粘结剂。",
+                unit: "项",
+                price: { high: 3200, mid: 2600, low: 2600 },
+                quantity: 1,
+                amount: 0,
+                selectedTier: "mid"
+            },
+            {
+                id: 27,
+                category: "砖",
+                name: "地漏",
+                brand: { high: "潜水艇", mid: "潜水艇", low: "潜水艇" },
+                origin: { high: "北京", mid: "北京", low: "北京" },
+                specification: { high: "100mm*100mm", mid: "100mm*100mm", low: "100mm*100mm" },
+                ecoLevel: { high: "无公害", mid: "无公害", low: "无公害" },
+                material: { high: "黄铜主体，PVC内芯", mid: "黄铜主体，PVC内芯", low: "黄铜主体，PVC内芯" },
+                process: "1.下水防臭地漏。",
+                unit: "个",
+                price: { high: 120, mid: 120, low: 120 },
+                quantity: 0,
+                amount: 0,
+                selectedTier: "mid",
+                autoCalc: true,
+                calcRule: "bathroomCount"
+            },
+            {
+                id: 28,
+                category: "砖",
+                name: "美缝",
+                brand: { high: "皇氏工匠", mid: "皇氏工匠", low: "皇氏工匠" },
+                origin: { high: "上海", mid: "上海", low: "上海" },
+                specification: { high: "400ml双组分", mid: "400ml双组分", low: "400ml双组分美缝剂" },
+                ecoLevel: { high: "未检出", mid: "未检出", low: "未检出" },
+                material: { high: "氢化环氧树脂", mid: "氢化环氧树脂", low: "氢化环氧树脂" },
+                process: "1.墙地面美缝剂，压缝工艺。",
+                unit: "项",
+                price: { high: 1660, mid: 1660, low: 1660 },
+                quantity: 1,
+                amount: 0,
+                selectedTier: "mid"
+            },
+            // 窗台石 (29-30)
+            {
+                id: 29,
+                category: "窗台石",
+                name: "窗台石",
+                brand: { high: "", mid: "", low: "" },
+                origin: { high: "", mid: "", low: "" },
+                specification: { high: "据现场尺寸而定", mid: "据现场尺寸而定", low: "据现场尺寸而定" },
+                ecoLevel: { high: "无公害", mid: "无公害", low: "无公害" },
+                material: { high: "岗石", mid: "岗石", low: "岗石" },
+                process: "1.定做人造岗石，含水泥、大沙、安装，宽度≤200mm。",
+                unit: "m",
+                price: { high: 90, mid: 90, low: 90 },
+                quantity: 0,
+                amount: 0,
+                selectedTier: "mid",
+                autoCalc: true,
+                calcRule: "getBedroomCount() * 0.7"
+            },
+            {
+                id: 30,
+                category: "窗台石",
+                name: "飘窗石",
+                brand: { high: "", mid: "", low: "" },
+                origin: { high: "", mid: "", low: "" },
+                specification: { high: "", mid: "", low: "" },
+                ecoLevel: { high: "", mid: "", low: "无公害" },
+                material: { high: "", mid: "", low: "" },
+                process: "1.定做人造岗石，含水泥、大沙、安装，宽度≧200mm≤800。",
+                unit: "米",
+                price: { high: 240, mid: 240, low: 240 },
+                quantity: 0,
+                amount: 0,
+                selectedTier: "mid",
+                autoCalc: true,
+                calcRule: "getBedroomCount() * 0.7"
+            },
+            // 油工 (31-35)
+            {
+                id: 31,
+                category: "油工",
+                name: "墙面抗碱处理",
+                brand: { high: "阿尔贝娜", mid: "三棵树", low: "三棵树" },
+                origin: { high: "德国", mid: "福建", low: "福建" },
+                specification: { high: "黄色墙固18kg", mid: "基层加固剂18kg", low: "基层加固剂18kg" },
+                ecoLevel: { high: "蓝天使认证/欧盟生态标签", mid: "标准无添加", low: "执行GB/t9755标准，无添加" },
+                material: { high: "水性涂料", mid: "水性涂料", low: "水性涂料" },
+                process: "1.抗碱墙固整体涂刷，除浮灰，让墙面跟腻子更好结合。",
+                unit: "㎡",
+                price: { high: 5, mid: 3, low: 3 },
+                quantity: 0,
+                amount: 0,
+                selectedTier: "mid",
+                autoCalc: true,
+                calcRule: "area * 2.5"
+            },
+            {
+                id: 32,
+                category: "油工",
+                name: "基层处理",
+                brand: { high: "", mid: "大师PPG", low: "" },
+                origin: { high: "", mid: "上海", low: "" },
+                specification: { high: "防粉化抗碱腻子20kg", mid: "净味腻子粉20kg", low: "护墙宝抗碱腻子15kg" },
+                ecoLevel: { high: "", mid: "中国环境标志十环认证", low: "" },
+                material: { high: "", mid: "", low: "" },
+                process: "1.基层清理干净，墙面开槽部分嵌缝石膏找补挂网；<br>2.阴阳角处做阴阳角条顺直处理，批刮两遍腻子。",
+                unit: "㎡",
+                price: { high: 25, mid: 20, low: 18 },
+                quantity: 0,
+                amount: 0,
+                selectedTier: "mid",
+                autoCalc: true,
+                calcRule: "area * 2.5"
+            },
+            {
+                id: 33,
+                category: "油工",
+                name: "乳胶漆底漆",
+                brand: { high: "", mid: "", low: "" },
+                origin: { high: "", mid: "", low: "" },
+                specification: { high: "全优抗碱底漆15L", mid: "净味封闭内墙底漆18L", low: "" },
+                ecoLevel: { high: "", mid: "", low: "" },
+                material: { high: "水性乳胶漆", mid: "水性乳胶漆", low: "" },
+                process: "1.底漆涂刷一遍；<br>2.油漆全屋顺平工艺。",
+                unit: "㎡",
+                price: { high: 5, mid: 5, low: 0 },
+                quantity: 0,
+                amount: 0,
+                selectedTier: "mid",
+                autoCalc: true,
+                calcRule: "area * 2.5"
+            },
+            {
+                id: 34,
+                category: "油工",
+                name: "乳胶漆面漆",
+                brand: { high: "", mid: "", low: "" },
+                origin: { high: "", mid: "", low: "" },
+                specification: { high: "360净味墙面漆19L", mid: "优选多效净味内墙面漆18L", low: "康家竹炭耐擦洗净味金装五合一18L" },
+                ecoLevel: { high: "", mid: "", low: "" },
+                material: { high: "", mid: "水性乳胶漆", low: "水性乳胶漆" },
+                process: "1.乳胶漆涂刷两遍；<br>2.油漆全屋顺平工艺。",
+                unit: "㎡",
+                price: { high: 15, mid: 10, low: 13 },
+                quantity: 0,
+                amount: 0,
+                selectedTier: "mid",
+                autoCalc: true,
+                calcRule: "area * 2.5"
+            },
+            // 集成吊顶 (35-37)
+            {
+                id: 35,
+                category: "集成吊顶",
+                name: "卫生间厨房集成吊顶",
+                brand: { high: "", mid: "", low: "" },
+                origin: { high: "", mid: "", low: "" },
+                specification: { high: "300*600*0.6mm", mid: "300*600*0.6mm", low: "300*600*0.6mm" },
+                ecoLevel: { high: "无公害", mid: "无公害", low: "无公害" },
+                material: { high: "铝合金", mid: "铝合金", low: "铝合金" },
+                process: "1.轻钢龙骨固定，卡扣拼接，接缝密封防潮，确保平整牢固。",
+                unit: "㎡",
+                price: { high: 95, mid: 95, low: 95 },
+                quantity: 0,
+                amount: 0,
+                selectedTier: "mid",
+                autoCalc: true,
+                calcRule: "(bathroomCount + 1) * 4 * 1.2"
+            },
+            {
+                id: 36,
+                category: "集成吊顶",
+                name: "浴霸",
+                brand: { high: "奥普", mid: "奥普", low: "金牌" },
+                origin: { high: "", mid: "", low: "宁波" },
+                specification: { high: "300*600", mid: "300*600", low: "300*600" },
+                ecoLevel: { high: "", mid: "", low: "无公害" },
+                material: { high: "阻燃箱体 双核电机", mid: "阻燃箱体 双核电机", low: "阻燃箱体 双核电机" },
+                process: "1.五合一风暖浴霸。",
+                unit: "套",
+                price: { high: 680, mid: 680, low: 480 },
+                quantity: 0,
+                amount: 0,
+                selectedTier: "mid",
+                autoCalc: true,
+                calcRule: "bathroomCount"
+            },
+            {
+                id: 37,
+                category: "集成吊顶",
+                name: "长灯",
+                brand: { high: "奥普", mid: "奥普", low: "" },
+                origin: { high: "", mid: "", low: "" },
+                specification: { high: "300*600", mid: "300*600", low: "" },
+                ecoLevel: { high: "", mid: "", low: "无公害" },
+                material: { high: "铝合金边框/LED灯光", mid: "铝合金边框/LED灯光", low: "铝合金边框/LED灯光" },
+                process: "1.300*600LED长灯。",
+                unit: "个",
+                price: { high: 158, mid: 158, low: 120 },
+                quantity: 0,
+                amount: 0,
+                selectedTier: "mid",
+                autoCalc: true,
+                calcRule: "2"
+            },
+            // 门 (38-43)
+            {
+                id: 38,
+                category: "门",
+                name: "木门",
+                brand: { high: "志邦", mid: "大自然雅赫", low: "简艺" },
+                origin: { high: "安徽", mid: "河南", low: "河南" },
+                specification: { high: "900mm*2150之内", mid: "900mm*2150之内", low: "900mm*2200之内" },
+                ecoLevel: { high: "ENF级", mid: "ENF级", low: "无公害" },
+                material: { high: "实木复合", mid: "实木复合", low: "实木复合" },
+                process: "1.实木力学填实平板门，含标配五金锁具安装。",
+                unit: "樘",
+                price: { high: 1580, mid: 980, low: 880 },
+                quantity: 0,
+                amount: 0,
+                selectedTier: "mid",
+                autoCalc: true,
+                calcRule: "getBedroomCount()"
+            },
+            {
+                id: 39,
+                category: "门",
+                name: "单包套",
+                brand: { high: "", mid: "", low: "" },
+                origin: { high: "", mid: "", low: "" },
+                specification: { high: "宽度≤180mm", mid: "宽度≤180mm", low: "宽度≤200mm" },
+                ecoLevel: { high: "", mid: "", low: "无公害" },
+                material: { high: "", mid: "", low: "" },
+                process: "1.与木门同色实木单包套。",
+                unit: "米",
+                price: { high: 110, mid: 90, low: 80 },
+                quantity: 0,
+                amount: 0,
+                selectedTier: "mid",
+                autoCalc: true,
+                calcRule: "5"
+            },
+            {
+                id: 40,
+                category: "门",
+                name: "双包套",
+                brand: { high: "", mid: "", low: "" },
+                origin: { high: "", mid: "", low: "" },
+                specification: { high: "宽度≤300mm", mid: "宽度≤300mm", low: "宽度≤300mm" },
+                ecoLevel: { high: "", mid: "", low: "无公害" },
+                material: { high: "", mid: "", low: "" },
+                process: "1.与木门同色实木双包套。",
+                unit: "米",
+                price: { high: 135, mid: 110, low: 95 },
+                quantity: 0,
+                amount: 0,
+                selectedTier: "mid",
+                autoCalc: true,
+                calcRule: "8"
+            },
+            {
+                id: 41,
+                category: "门",
+                name: "钛镁合金门",
+                brand: { high: "", mid: "", low: "" },
+                origin: { high: "", mid: "", low: "" },
+                specification: { high: "900mm*2150之内16*35单玻2.0厚", mid: "900mm*2150之内16*35单玻2.0厚", low: "900mm*2200之内" },
+                ecoLevel: { high: "", mid: "", low: "无公害" },
+                material: { high: "钛镁合金边框/钢化玻璃", mid: "钛镁合金边框/钢化玻璃", low: "钛镁合金边框/钢化玻璃" },
+                process: "1.标配边框颜色：肌肤黑，肌肤白，月光灰，铂瓷银灰，标配磁吸锁；<br>2.标配玻璃：超白玻，灰玻，超白油砂，灰油砂，同色明装合页/二维合页。",
+                unit: "扇",
+                price: { high: 1080, mid: 880, low: 780 },
+                quantity: 0,
+                amount: 0,
+                selectedTier: "mid",
+                autoCalc: true,
+                calcRule: "1 + bathroomCount"
+            },
+            {
+                id: 42,
+                category: "门",
+                name: "踢脚线",
+                brand: { high: "", mid: "", low: "" },
+                origin: { high: "", mid: "", low: "" },
+                specification: { high: "2000mm*60mm", mid: "2000mm*60mm", low: "2000mm*60mm" },
+                ecoLevel: { high: "", mid: "", low: "无公害" },
+                material: { high: "实木复合", mid: "实木复合", low: "竹木纤维" },
+                process: "1.与门同色实木踢脚线。",
+                unit: "米",
+                price: { high: 38, mid: 35, low: 15 },
+                quantity: 0,
+                amount: 0,
+                selectedTier: "mid",
+                autoCalc: true,
+                calcRule: "area * 0.53"
+            },
+            {
+                id: 43,
+                category: "门",
+                name: "窗口打胶收口",
+                brand: { high: "人工", mid: "人工", low: "" },
+                origin: { high: "", mid: "", low: "" },
+                specification: { high: "", mid: "", low: "" },
+                ecoLevel: { high: "", mid: "", low: "" },
+                material: { high: "", mid: "", low: "" },
+                process: "1.墙漆与窗户结合处/瓷砖与窗户结合处，打胶收口。",
+                unit: "项",
+                price: { high: 600, mid: 600, low: 0 },
+                quantity: 0,
+                amount: 0,
+                selectedTier: "mid"
+            },
+            // 橱柜 (44-48)
+            {
+                id: 44,
+                category: "橱柜",
+                name: "橱柜地柜",
+                brand: { high: "志邦悦享12色", mid: "大自然雅赫", low: "" },
+                origin: { high: "安徽", mid: "河南", low: "" },
+                specification: { high: "深600mm之内", mid: "深600mm之内", low: "深600mm之内" },
+                ecoLevel: { high: "ENF级", mid: "ENF级", low: "E0级" },
+                material: { high: "柜体：新生暖白16mm 门板：18mm门板12色", mid: "多层实木板柜体/实木颗粒板柜门", low: "多层实木板柜体/实木颗粒板柜门" },
+                process: "1.白色防水多层实木板柜体（含石英石台面厚度15mm）。",
+                unit: "米",
+                price: { high: 1680, mid: 1080, low: 780 },
+                quantity: 0,
+                amount: 0,
+                selectedTier: "mid",
+                autoCalc: true,
+                calcRule: "3.5"
+            },
+            {
+                id: 45,
+                category: "橱柜",
+                name: "水盆",
+                brand: { high: "悍高", mid: "悍高", low: "" },
+                origin: { high: "广东", mid: "广东", low: "" },
+                specification: { high: "680mm*450mm", mid: "680mm*450mm", low: "680mm*450mm" },
+                ecoLevel: { high: "", mid: "", low: "无公害" },
+                material: { high: "304不锈钢", mid: "304不锈钢", low: "304不锈钢" },
+                process: "1.手工盆，台中盆工艺。",
+                unit: "套",
+                price: { high: 450, mid: 450, low: 380 },
+                quantity: 1,
+                amount: 0,
+                selectedTier: "mid"
+            },
+            {
+                id: 46,
+                category: "橱柜",
+                name: "龙头",
+                brand: { high: "", mid: "", low: "" },
+                origin: { high: "", mid: "", low: "" },
+                specification: { high: "", mid: "", low: "" },
+                ecoLevel: { high: "", mid: "", low: "无公害" },
+                material: { high: "", mid: "", low: "305不锈钢" },
+                process: "1.标配水龙头。",
+                unit: "套",
+                price: { high: 320, mid: 320, low: 180 },
+                quantity: 1,
+                amount: 0,
+                selectedTier: "mid"
+            },
+            {
+                id: 47,
+                category: "橱柜",
+                name: "碗拉",
+                brand: { high: "", mid: "", low: "" },
+                origin: { high: "", mid: "", low: "" },
+                specification: { high: "600/700/800mm", mid: "600/700/800mm", low: "800mm" },
+                ecoLevel: { high: "", mid: "", low: "无公害" },
+                material: { high: "", mid: "", low: "306不锈钢" },
+                process: "1.碗拉锅拉一套。",
+                unit: "套",
+                price: { high: 580, mid: 580, low: 480 },
+                quantity: 1,
+                amount: 0,
+                selectedTier: "mid"
+            },
+            {
+                id: 48,
+                category: "橱柜",
+                name: "橱柜吊柜",
+                brand: { high: "志邦悦享12色", mid: "大自然雅赫", low: "" },
+                origin: { high: "安徽", mid: "河南", low: "" },
+                specification: { high: "深400mm之内高900mm之内", mid: "深400mm之内高900mm之内", low: "深400mm之内" },
+                ecoLevel: { high: "ENF级", mid: "", low: "E0级" },
+                material: { high: "双饰面平板门/实木颗粒板", mid: "多层实木板柜体/实木颗粒板柜门", low: "多层实木板柜体/实木颗粒板柜门" },
+                process: "1.白色防水多层实木板柜体，实木颗粒板柜门。",
+                unit: "米",
+                price: { high: 780, mid: 720, low: 480 },
+                quantity: 0,
+                amount: 0,
+                selectedTier: "mid",
+                autoCalc: true,
+                calcRule: "2.5"
+            },
+            // 衣柜 (49-51)
+            {
+                id: 49,
+                category: "衣柜",
+                name: "衣柜",
+                brand: { high: "志邦A类悦享16色", mid: "大自然雅赫（吉祥系列12色）", low: "圣丁堡" },
+                origin: { high: "", mid: "", low: "山东" },
+                specification: { high: "深600mm之内", mid: "深600mm之内", low: "深600mm之内" },
+                ecoLevel: { high: "", mid: "", low: "ENF级" },
+                material: { high: "双饰面平板门/实木颗粒板", mid: "实木颗粒板", low: "实木颗粒板" },
+                process: "1.柜体18mm厚，背板9mm厚，镁尚铰链，德国豪迈封边机。",
+                unit: "㎡",
+                price: { high: 850, mid: 699, low: 599 },
+                quantity: 0,
+                amount: 0,
+                selectedTier: "mid",
+                autoCalc: true,
+                calcRule: "getBedroomCount() * 5"
+            },
+            {
+                id: 50,
+                category: "衣柜",
+                name: "电视柜",
+                brand: { high: "", mid: "", low: "" },
+                origin: { high: "", mid: "", low: "" },
+                specification: { high: "深600mm之内", mid: "深600mm之内", low: "" },
+                ecoLevel: { high: "", mid: "", low: "ENF级" },
+                material: { high: "", mid: "", low: "" },
+                process: "1.柜体18mm厚，背板9mm厚，镁尚铰链，德国豪迈封边机。",
+                unit: "米",
+                price: { high: 850, mid: 699, low: 599 },
+                quantity: 0,
+                amount: 0,
+                selectedTier: "mid"
+            },
+            {
+                id: 51,
+                category: "衣柜",
+                name: "餐边柜/酒柜/鞋柜",
+                brand: { high: "", mid: "", low: "" },
+                origin: { high: "", mid: "", low: "" },
+                specification: { high: "深600mm之内", mid: "深380mm之内", low: "" },
+                ecoLevel: { high: "", mid: "", low: "ENF级" },
+                material: { high: "", mid: "", low: "" },
+                process: "1.柜体18mm厚，背板9mm厚，镁尚铰链，德国豪迈封边机。",
+                unit: "㎡",
+                price: { high: 850, mid: 699, low: 599 },
+                quantity: 5,
+                amount: 0,
+                selectedTier: "mid"
+            },
+            // 配件 (52)
+            {
+                id: 52,
+                category: "配件",
+                name: "开关插座筒灯",
+                brand: { high: "欧普", mid: "欧普", low: "雷士电工" },
+                origin: { high: "上海", mid: "上海", low: "广东" },
+                specification: { high: "86#/118# 白/灰/金", mid: "86#/118# 白/灰/金", low: "86#/118# 白/灰/金" },
+                ecoLevel: { high: "无公害", mid: "无公害", low: "无公害" },
+                material: { high: "PC阻燃材质", mid: "PC阻燃材质", low: "PC阻燃材质" },
+                process: "1.开关插座，含安装辅料。",
+                unit: "项",
+                price: { high: 2200, mid: 1600, low: 1400 },
+                quantity: 1,
+                amount: 0,
+                selectedTier: "mid"
+            },
+            // 卫浴 (53-55)
+            {
+                id: 53,
+                category: "卫浴",
+                name: "800mm浴室柜",
+                brand: { high: "恒洁卫浴", mid: "恒洁卫浴", low: "怡合" },
+                origin: { high: "广东", mid: "广东", low: "福建" },
+                specification: { high: "800mm", mid: "800mm", low: "800mm" },
+                ecoLevel: { high: "中国环境标志十环认证", mid: "中国环境标志十环认证", low: "无公害" },
+                material: { high: "陶瓷", mid: "陶瓷", low: "陶瓷" },
+                process: "1.浴室柜，浴室镜，龙头下水及安装。",
+                unit: "套",
+                price: { high: 3000, mid: 2200, low: 1400 },
+                quantity: 0,
+                amount: 0,
+                selectedTier: "mid",
+                autoCalc: true,
+                calcRule: "bathroomCount"
+            },
+            {
+                id: 54,
+                category: "卫浴",
+                name: "马桶",
+                brand: { high: "", mid: "", low: "" },
+                origin: { high: "", mid: "", low: "" },
+                specification: { high: "根据选择而定", mid: "根据选择而定", low: "根据选择而定" },
+                ecoLevel: { high: "", mid: "", low: "无公害" },
+                material: { high: "", mid: "", low: "" },
+                process: "1.普通马桶，含角阀及安装。",
+                unit: "套",
+                price: { high: 1999, mid: 999, low: 650 },
+                quantity: 0,
+                amount: 0,
+                selectedTier: "mid",
+                autoCalc: true,
+                calcRule: "bathroomCount"
+            },
+            {
+                id: 55,
+                category: "卫浴",
+                name: "花洒",
+                brand: { high: "", mid: "", low: "" },
+                origin: { high: "", mid: "", low: "" },
+                specification: { high: "根据选择而定", mid: "根据选择而定", low: "" },
+                ecoLevel: { high: "", mid: "", low: "无公害" },
+                material: { high: "黄铜内芯/不锈钢外观", mid: "黄铜内芯/不锈钢外观", low: "黄铜内芯/不锈钢外观" },
+                process: "1.花洒，含角阀及安装。",
+                unit: "套",
+                price: { high: 2999, mid: 999, low: 650 },
+                quantity: 0,
+                amount: 0,
+                selectedTier: "mid",
+                autoCalc: true,
+                calcRule: "bathroomCount"
+            },
+            // 其他 (56-58)
+            {
+                id: 56,
+                category: "其他",
+                name: "保洁",
+                brand: { high: "人工", mid: "人工", low: "人工" },
+                origin: { high: "", mid: "", low: "" },
+                specification: { high: "", mid: "", low: "" },
+                ecoLevel: { high: "", mid: "", low: "" },
+                material: { high: "", mid: "", low: "" },
+                process: "1.开荒保洁。",
+                unit: "项",
+                price: { high: 500, mid: 500, low: 500 },
+                quantity: 1,
+                amount: 0,
+                selectedTier: "mid"
+            },
+            {
+                id: 57,
+                category: "其他",
+                name: "设计费",
+                brand: { high: "人工", mid: "人工", low: "人工" },
+                origin: { high: "", mid: "", low: "" },
+                specification: { high: "", mid: "", low: "" },
+                ecoLevel: { high: "", mid: "", low: "" },
+                material: { high: "", mid: "", low: "" },
+                process: "1.效果图施工图，施工对接。",
+                unit: "㎡",
+                price: { high: 20, mid: 20, low: 20 },
+                quantity: 0,
+                amount: 0,
+                selectedTier: "mid",
+                autoCalc: true,
+                calcRule: "area"
+            },
+            {
+                id: 58,
+                category: "其他",
+                name: "工程管理费",
+                brand: { high: "人工", mid: "人工", low: "人工" },
+                origin: { high: "", mid: "", low: "" },
+                specification: { high: "", mid: "", low: "" },
+                ecoLevel: { high: "", mid: "", low: "" },
+                material: { high: "", mid: "", low: "" },
+                process: "1.施工验收对接。",
+                unit: "㎡",
+                price: { high: 20, mid: 20, low: 20 },
+                quantity: 0,
+                amount: 0,
+                selectedTier: "mid",
+                autoCalc: true,
+                calcRule: "area"
+            }
+        ];
+
+        // 当前显示的数据
+        let displayData = [];
+        let currentGlobalTier = "mid";
+        
+        // 获取卧室数量
+        function getBedroomCount() {
+            const layout = document.getElementById('layout').value;
+            if (layout.includes("1室")) return 1;
+            if (layout.includes("2室")) return 2;
+            if (layout.includes("3室")) return 3;
+            if (layout.includes("4室")) return 4;
+            return 2; // 默认
+        }
+        
+        // 计算地砖工程量（根据档次动态计算）
+        function calculateFloorTileQuantity() {
+            const area = parseFloat(document.getElementById('area').value) || 100;
+            const floorTileItem = priceData.find(item => item.id === 23);
+            
+            if (floorTileItem) {
+                if (floorTileItem.selectedTier === 'high') {
+                    // 尊享版：75*150大砖，建筑面积×70%
+                    return area * 0.7;
+                } else {
+                    // 悦享版和舒享版：800*800地砖，建筑面积×120%
+                    return area * 1.2;
+                }
+            }
+            return area * 1.2; // 默认
+        }
+        
+        // 计算墙砖工程量（根据档次动态计算）
+        function calculateWallTileQuantity() {
+            const bathroomCount = parseInt(document.getElementById('bathroomCount').value) || 1;
+            const balconyCount = parseInt(document.getElementById('balconyCount').value) || 1;
+            const wallTileItem = priceData.find(item => item.id === 24);
+            
+            if (wallTileItem) {
+                if (wallTileItem.selectedTier === 'high') {
+                    // 尊享版：卫生间40 + 厨房35 + 阳台40
+                    return (bathroomCount * 40) + 35 + (balconyCount * 40);
+                } else {
+                    // 悦享版和舒享版：卫生间80 + 厨房70 + 阳台80
+                    return (bathroomCount * 80) + 70 + (balconyCount * 80);
+                }
+            }
+            return 0;
+        }
+        
+        // 初始化表格
+        function initTable() {
+            const tableBody = document.getElementById('tableBody');
+            tableBody.innerHTML = '';
+            
+            // 按类别分组显示
+            const categories = [...new Set(priceData.map(item => item.category))];
+            
+            categories.forEach(category => {
+                // 添加类别标题行
+                const categoryRow = document.createElement('tr');
+                categoryRow.className = 'section-header';
+                categoryRow.innerHTML = `
+                    <td colspan="14">${category}</td>
+                `;
+                tableBody.appendChild(categoryRow);
+                
+                // 添加该类别下的所有项目
+                const categoryItems = priceData.filter(item => item.category === category);
+                categoryItems.forEach(item => {
+                    displayData.push(item);
+                    const row = document.createElement('tr');
+                    
+                    // 处理瓦工工费的特殊显示
+                    let priceDisplay = '';
+                    if (item.id === 25 && item.isDynamic) {
+                        const area = parseFloat(document.getElementById('area').value) || 100;
+                        const bathroomCount = parseInt(document.getElementById('bathroomCount').value) || 1;
+                        const balconyCount = parseInt(document.getElementById('balconyCount').value) || 1;
+                        const tileWorkPrice = calculateTileWorkPrice(area, bathroomCount, balconyCount, item.selectedTier);
+                        
+                        priceDisplay = `
+                            <span class="brand-tier tier-mid">¥${tileWorkPrice.toFixed(2)}</span>
+                            <small style="display:block; color:#666; font-size:11px;">
+                                ${item.selectedTier === 'high' ? 
+                                    `尊享版：面积${area}㎡×80 + (${bathroomCount}+${balconyCount})×1500` : 
+                                    `悦享/舒享版：面积${area}㎡×60 + (${bathroomCount}+${balconyCount})×1500`
+                                }
+                            </small>
+                        `;
+                    } else {
+                        priceDisplay = `
+                            ${item.price.high ? `<span class="brand-tier tier-high">¥${item.price.high.toFixed(2)}</span>` : ''}
+                            ${item.price.mid ? `<span class="brand-tier tier-mid">¥${item.price.mid.toFixed(2)}</span>` : ''}
+                            ${item.price.low ? `<span class="brand-tier tier-low">¥${item.price.low.toFixed(2)}</span>` : ''}
+                        `;
+                    }
+                    
+                    // 处理墙砖的特殊显示
+                    let quantityDescription = '';
+                    if (item.id === 24 && item.autoCalc) {
+                        const bathroomCount = parseInt(document.getElementById('bathroomCount').value) || 1;
+                        const balconyCount = parseInt(document.getElementById('balconyCount').value) || 1;
+                        
+                        if (item.selectedTier === 'high') {
+                            quantityDescription = `卫生间${bathroomCount}×40 + 厨房35 + 阳台${balconyCount}×40`;
+                        } else {
+                            quantityDescription = `卫生间${bathroomCount}×80 + 厨房70 + 阳台${balconyCount}×80`;
+                        }
+                    }
+                    
+                    row.innerHTML = `
+                        <td>${item.id}</td>
+                        <td>${item.category}</td>
+                        <td>${item.name}</td>
+                        <td class="brand-cell">
+                            ${item.brand.high ? `<span class="brand-tier tier-high"><strong>尊享：</strong>${item.brand.high}</span>` : ''}
+                            ${item.brand.mid ? `<span class="brand-tier tier-mid"><strong>悦享：</strong>${item.brand.mid}</span>` : ''}
+                            ${item.brand.low ? `<span class="brand-tier tier-low"><strong>舒享：</strong>${item.brand.low}</span>` : ''}
+                        </td>
+                        <td>
+                            ${item.origin.high ? `<span class="brand-tier tier-high">${item.origin.high}</span>` : ''}
+                            ${item.origin.mid ? `<span class="brand-tier tier-mid">${item.origin.mid}</span>` : ''}
+                            ${item.origin.low ? `<span class="brand-tier tier-low">${item.origin.low}</span>` : ''}
+                        </td>
+                        <td>
+                            ${item.specification.high ? `<span class="brand-tier tier-high">${item.specification.high}</span>` : ''}
+                            ${item.specification.mid ? `<span class="brand-tier tier-mid">${item.specification.mid}</span>` : ''}
+                            ${item.specification.low ? `<span class="brand-tier tier-low">${item.specification.low}</span>` : ''}
+                        </td>
+                        <td>
+                            ${item.ecoLevel.high ? `<span class="brand-tier tier-high">${item.ecoLevel.high}</span>` : ''}
+                            ${item.ecoLevel.mid ? `<span class="brand-tier tier-mid">${item.ecoLevel.mid}</span>` : ''}
+                            ${item.ecoLevel.low ? `<span class="brand-tier tier-low">${item.ecoLevel.low}</span>` : ''}
+                        </td>
+                        <td>
+                            ${item.material.high ? `<span class="brand-tier tier-high">${item.material.high}</span>` : ''}
+                            ${item.material.mid ? `<span class="brand-tier tier-mid">${item.material.mid}</span>` : ''}
+                            ${item.material.low ? `<span class="brand-tier tier-low">${item.material.low}</span>` : ''}
+                        </td>
+                        <td>${item.process}</td>
+                        <td>${item.unit}</td>
+                        <td class="price-cell">
+                            ${priceDisplay}
+                        </td>
+                        <td>
+                            <input type="number" min="0" step="0.01" class="quantity-input" 
+                                   data-id="${item.id}" value="${item.quantity.toFixed(2)}" 
+                                   onchange="updateQuantity(${item.id}, this.value)"
+                                   ${item.id === 25 ? 'disabled' : ''}>
+                            ${item.autoCalc ? `<small style="display:block; color:#666; font-size:11px; margin-top:3px;">${quantityDescription || '自动生成'}</small>` : ''}
+                        </td>
+                        <td class="amount-cell" id="amount-${item.id}">¥${item.amount.toFixed(2)}</td>
+                        <td class="desktop-only">
+                            <select class="tier-select" data-id="${item.id}" onchange="updateTier(${item.id}, this.value)">
+                                <option value="high" ${item.selectedTier === 'high' ? 'selected' : ''}>尊享版</option>
+                                <option value="mid" ${item.selectedTier === 'mid' ? 'selected' : ''}>悦享版</option>
+                                <option value="low" ${item.selectedTier === 'low' ? 'selected' : ''}>舒享版</option>
+                            </select>
+                        </td>
+                    `;
+                    tableBody.appendChild(row);
+                });
+            });
+            
+            calculateTotal();
+        }
+
+        // 计算瓦工工费（根据档次动态计算）
+        function calculateTileWorkPrice(area, bathroomCount, balconyCount, tier) {
+            if (tier === 'high') {
+                // 尊享版：建筑面积×80元 + (卫生间+阳台)×1500元
+                return (area * 80) + ((bathroomCount + balconyCount) * 1500);
+            } else {
+                // 悦享版和舒享版：建筑面积×60元 + (卫生间+阳台)×1500元
+                return (area * 60) + ((bathroomCount + balconyCount) * 1500);
+            }
+        }
+
+        // 设置所有项目为指定档次
+        function setAllTiers(tier) {
+            currentGlobalTier = tier;
+            
+            // 更新价格档次显示
+            document.getElementById('tierHigh').classList.remove('active');
+            document.getElementById('tierMid').classList.remove('active');
+            document.getElementById('tierLow').classList.remove('active');
+            document.getElementById(`tier${tier.charAt(0).toUpperCase() + tier.slice(1)}`).classList.add('active');
+            
+            // 更新所有项目的档次
+            priceData.forEach(item => {
+                item.selectedTier = tier;
+            });
+            
+            // 更新表格中的选择框
+            document.querySelectorAll('.tier-select').forEach(select => {
+                select.value = tier;
+            });
+            
+            // 重新生成工程量并更新总价
+            autoCalculateQuantities();
+        }
+
+        // 自动生成工程量
+        function autoCalculateQuantities() {
+            const area = parseFloat(document.getElementById('area').value) || 100;
+            const bathroomCount = parseInt(document.getElementById('bathroomCount').value) || 1;
+            const balconyCount = parseInt(document.getElementById('balconyCount').value) || 1;
+            
+            priceData.forEach(item => {
+                if (item.autoCalc && item.calcRule) {
+                    let quantity = 0;
+                    try {
+                        // 解析计算规则
+                        let rule = item.calcRule;
+                        
+                        // 如果是地砖项目，使用专用函数计算
+                        if (item.id === 23) {
+                            quantity = calculateFloorTileQuantity();
+                        } 
+                        // 如果是墙砖项目，使用专用函数计算
+                        else if (item.id === 24) {
+                            quantity = calculateWallTileQuantity();
+                        }
+                        else {
+                            // 替换变量
+                            rule = rule.replace('area', area);
+                            rule = rule.replace('bathroomCount', bathroomCount);
+                            rule = rule.replace('balconyCount', balconyCount);
+                            
+                            // 替换函数调用
+                            if (rule.includes('getBedroomCount()')) {
+                                const bedroomCount = getBedroomCount();
+                                rule = rule.replace('getBedroomCount()', bedroomCount);
+                            } else if (rule.includes('calculateFloorTileQuantity()')) {
+                                quantity = calculateFloorTileQuantity();
+                                rule = quantity.toString(); // 直接使用计算值
+                            } else if (rule.includes('calculateWallTileQuantity()')) {
+                                quantity = calculateWallTileQuantity();
+                                rule = quantity.toString(); // 直接使用计算值
+                            }
+                            
+                            // 计算（如果不是特殊项目）
+                            if (item.id !== 23 && item.id !== 24) {
+                                quantity = eval(rule);
+                            }
+                        }
+                        
+                        // 处理特殊情况
+                        if (item.name === "石膏板直线吊顶" || 
+                            item.name === "吊顶灯带" || 
+                            item.name === "无主灯悬浮吊顶" || 
+                            item.name === "石膏板做平顶" ||
+                            item.name === "窗口打胶收口" ||
+                            item.name === "电视柜") {
+                            quantity = 0; // 这些项目默认为0
+                        }
+                        
+                        item.quantity = Math.round(quantity * 100) / 100;
+                        
+                        // 更新输入框
+                        const input = document.querySelector(`.quantity-input[data-id="${item.id}"]`);
+                        if (input) input.value = item.quantity.toFixed(2);
+                    } catch (e) {
+                        console.error("计算工程量错误:", e);
+                        item.quantity = 0;
+                    }
+                }
+            });
+            
+            calculateTotal();
+        }
+
+        // 更新工程量
+        function updateQuantity(id, quantity) {
+            const item = priceData.find(item => item.id === id);
+            if (item) {
+                item.quantity = parseFloat(quantity) || 0;
+                calculateItemAmount(item);
+                calculateTotal();
+            }
+        }
+
+        // 更新选择的档次
+        function updateTier(id, tier) {
+            const item = priceData.find(item => item.id === id);
+            if (item) {
+                item.selectedTier = tier;
+                
+                // 如果是地砖或墙砖项目，重新计算工程量
+                if ((item.id === 23 || item.id === 24) && item.autoCalc) {
+                    let newQuantity = 0;
+                    if (item.id === 23) {
+                        newQuantity = calculateFloorTileQuantity();
+                    } else if (item.id === 24) {
+                        newQuantity = calculateWallTileQuantity();
+                    }
+                    
+                    item.quantity = newQuantity;
+                    
+                    // 更新输入框
+                    const input = document.querySelector(`.quantity-input[data-id="${item.id}"]`);
+                    if (input) input.value = newQuantity.toFixed(2);
+                }
+                
+                calculateItemAmount(item);
+                calculateTotal();
+            }
+        }
+
+        // 计算单个项目金额
+        function calculateItemAmount(item) {
+            let price = 0;
+            
+            if (item.id === 25 && item.isDynamic) {
+                // 瓦工工费动态计算（根据档次）
+                const area = parseFloat(document.getElementById('area').value) || 100;
+                const bathroomCount = parseInt(document.getElementById('bathroomCount').value) || 1;
+                const balconyCount = parseInt(document.getElementById('balconyCount').value) || 1;
+                price = calculateTileWorkPrice(area, bathroomCount, balconyCount, item.selectedTier);
+                
+                // 更新所有档次的单价（相同）
+                item.price.high = price;
+                item.price.mid = price;
+                item.price.low = price;
+            } else {
+                price = item.price[item.selectedTier] || 0;
+            }
+            
+            item.amount = price * (item.quantity || 0);
+            
+            // 更新金额显示
+            const amountCell = document.getElementById(`amount-${item.id}`);
+            if (amountCell) {
+                amountCell.textContent = `¥${item.amount.toFixed(2)}`;
+            }
+            
+            return item.amount;
+        }
+
+        // 计算总价
+        function calculateTotal() {
+            let total = 0;
+            
+            // 更新设计费和管理费的工程量（根据面积）
+            const area = parseFloat(document.getElementById('area').value) || 100;
+            const designFeeItem = priceData.find(item => item.id === 57);
+            const managementFeeItem = priceData.find(item => item.id === 58);
+            
+            if (designFeeItem && designFeeItem.autoCalc) {
+                designFeeItem.quantity = area;
+                const designInput = document.querySelector(`.quantity-input[data-id="57"]`);
+                if (designInput) designInput.value = area.toFixed(2);
+            }
+            
+            if (managementFeeItem && managementFeeItem.autoCalc) {
+                managementFeeItem.quantity = area;
+                const managementInput = document.querySelector(`.quantity-input[data-id="58"]`);
+                if (managementInput) managementInput.value = area.toFixed(2);
+            }
+            
+            // 计算所有项目
+            priceData.forEach(item => {
+                total += calculateItemAmount(item);
+            });
+            
+            document.getElementById('totalPrice').textContent = `¥${total.toFixed(2)}`;
+            return total;
+        }
+
+        // 导出Excel
+        function exportToExcel() {
+            // 准备数据
+            const exportData = [];
+            
+            // 获取客户信息
+            const community = document.getElementById('community').value || '未填写';
+            const area = document.getElementById('area').value || '100';
+            const layout = document.getElementById('layout').value || '2室1厅';
+            const bathroomCount = document.getElementById('bathroomCount').value || '1';
+            const balconyCount = document.getElementById('balconyCount').value || '1';
+            const customerName = document.getElementById('customerName').value || '未填写';
+            
+            // 添加标题和客户信息
+            exportData.push(['梦想之家装修报价单']);
+            exportData.push([]);
+            exportData.push(['客户基本信息']);
+            exportData.push(['小区名称:', community]);
+            exportData.push(['房屋面积:', area + ' ㎡']);
+            exportData.push(['户型:', layout]);
+            exportData.push(['卫生间数量:', bathroomCount + ' 个']);
+            exportData.push(['阳台数量:', balconyCount + ' 个']);
+            exportData.push(['客户姓名:', customerName]);
+            exportData.push(['报价日期:', new Date().toLocaleDateString()]);
+            exportData.push(['选择档次:', currentGlobalTier === 'high' ? '尊享版' : currentGlobalTier === 'mid' ? '悦享版' : '舒享版']);
+            exportData.push([]);
+            exportData.push([]);
+            
+            // 添加标题行
+            exportData.push([
+                '序号', '项目', '项目名称', '品牌', '产地', '规格', 
+                '环保等级', '材质', '施工工艺说明', '单位', 
+                '单价', '工程量', '金额', '选择档次'
+            ]);
+            
+            // 添加数据行
+            priceData.forEach(item => {
+                const tierText = item.selectedTier === 'high' ? '尊享版' : 
+                                item.selectedTier === 'mid' ? '悦享版' : '舒享版';
+                
+                // 处理瓦工工费的特殊显示
+                let priceValue = item.price[item.selectedTier] || 0;
+                if (item.id === 25 && item.isDynamic) {
+                    const areaVal = parseFloat(area) || 100;
+                    const bathroomCountVal = parseInt(bathroomCount) || 1;
+                    const balconyCountVal = parseInt(balconyCount) || 1;
+                    priceValue = calculateTileWorkPrice(areaVal, bathroomCountVal, balconyCountVal, item.selectedTier);
+                }
+                
+                // 墙砖工程量说明
+                let quantityNote = '';
+                if (item.id === 24 && item.autoCalc) {
+                    if (item.selectedTier === 'high') {
+                        quantityNote = `(卫生间${bathroomCount}×40 + 厨房35 + 阳台${balconyCount}×40)`;
+                    } else {
+                        quantityNote = `(卫生间${bathroomCount}×80 + 厨房70 + 阳台${balconyCount}×80)`;
+                    }
+                }
+                
+                exportData.push([
+                    item.id,
+                    item.category,
+                    item.name,
+                    item.brand[item.selectedTier] || '',
+                    item.origin[item.selectedTier] || '',
+                    item.specification[item.selectedTier] || '',
+                    item.ecoLevel[item.selectedTier] || '',
+                    item.material[item.selectedTier] || '',
+                    item.process.replace(/<br>/g, '\n'),
+                    item.unit,
+                    priceValue,
+                    `${item.quantity} ${quantityNote ? quantityNote : ''}`.trim(),
+                    item.amount,
+                    tierText
+                ]);
+            });
+            
+            // 添加汇总行
+            const total = calculateTotal();
+            exportData.push(['', '', '', '', '', '', '', '', '', '', '', '总计:', total, '']);
+            
+            // 添加备注
+            exportData.push([]);
+            exportData.push(['备注说明：']);
+            exportData.push(['1. 瓦工工费计算标准：']);
+            exportData.push(['   尊享版：面积×80元 + (卫生间+阳台)×1500元']);
+            exportData.push(['   悦享/舒享版：面积×60元 + (卫生间+阳台)×1500元']);
+            exportData.push(['2. 强电预收：面积×120%']);
+            exportData.push(['3. 弱电预收：固定30米']);
+            exportData.push(['4. 改下水：卫生间数量+1']);
+            exportData.push(['5. 防水：卫生间数量×20㎡']);
+            exportData.push(['6. 墙砖工程量：']);
+            exportData.push(['   尊享版：卫生间40 + 厨房35 + 阳台40']);
+            exportData.push(['   悦享/舒享版：卫生间80 + 厨房70 + 阳台80']);
+            exportData.push(['7. 包立管：卫生间数量+2根']);
+            exportData.push(['8. 成品保护：面积×1']);
+            exportData.push(['9. 垃圾清运：面积×1']);
+            exportData.push(['10. 地砖工程量：尊享版(75*150)为面积×70%，悦享版/舒享版(800*800)为面积×120%']);
+            exportData.push(['11. 此价格不含发票税金']);
+            exportData.push(['12. 实际发生项目和数量若与报价单不符，一切以实际发生为准']);
+            exportData.push(['13. 装修增减项费用，在中期款时计算、支付']);
+            
+            // 创建工作簿
+            const wb = XLSX.utils.book_new();
+            const ws = XLSX.utils.aoa_to_sheet(exportData);
+            
+            // 设置列宽
+            const colWidths = [
+                {wch: 8},  // 序号
+                {wch: 12}, // 项目
+                {wch: 20}, // 项目名称
+                {wch: 20}, // 品牌
+                {wch: 12}, // 产地
+                {wch: 20}, // 规格
+                {wch: 20}, // 环保等级
+                {wch: 20}, // 材质
+                {wch: 40}, // 施工工艺说明
+                {wch: 8},  // 单位
+                {wch: 10}, // 单价
+                {wch: 15}, // 工程量
+                {wch: 12}, // 金额
+                {wch: 12}  // 选择档次
+            ];
+            ws['!cols'] = colWidths;
+            
+            // 添加工作表到工作簿
+            XLSX.utils.book_append_sheet(wb, ws, "装修报价单");
+            
+            // 生成Excel文件并下载
+            const wbout = XLSX.write(wb, {bookType: 'xlsx', type: 'binary'});
+            
+            function s2ab(s) {
+                const buf = new ArrayBuffer(s.length);
+                const view = new Uint8Array(buf);
+                for (let i = 0; i < s.length; i++) view[i] = s.charCodeAt(i) & 0xFF;
+                return buf;
+            }
+            
+            // 生成文件名
+            const fileName = `梦想之家装修报价单_${community}_${customerName}_${new Date().toISOString().slice(0,10)}.xlsx`;
+            
+            saveAs(new Blob([s2ab(wbout)], {type: "application/octet-stream"}), fileName);
+        }
+
+        // 重置数据
+        function resetData() {
+            if (confirm('确定要重置所有数据吗？这将清除所有已填写的工程量和金额。')) {
+                priceData.forEach(item => {
+                    item.selectedTier = 'mid';
+                    item.amount = 0;
+                });
+                
+                currentGlobalTier = "mid";
+                
+                // 重置客户信息
+                document.getElementById('community').value = '';
+                document.getElementById('area').value = '100';
+                document.getElementById('layout').value = '2室1厅';
+                document.getElementById('bathroomCount').value = '1';
+                document.getElementById('balconyCount').value = '1';
+                document.getElementById('customerName').value = '';
+                
+                // 重置档次显示
+                document.getElementById('tierHigh').classList.remove('active');
+                document.getElementById('tierMid').classList.add('active');
+                document.getElementById('tierLow').classList.remove('active');
+                
+                initTable();
+                autoCalculateQuantities();
+            }
+        }
+
+        // 切换移动端视图
+        function toggleMobileView() {
+            const table = document.getElementById('priceTable');
+            const toggleBtn = document.getElementById('mobileToggle');
+            
+            if (table.style.minWidth === '') {
+                table.style.minWidth = '800px';
+                toggleBtn.innerHTML = '<i class="fas fa-mobile-alt"></i> 切换到移动视图';
+            } else {
+                table.style.minWidth = '';
+                toggleBtn.innerHTML = '<i class="fas fa-desktop"></i> 切换到桌面视图';
+            }
+        }
+
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            initTable();
+            autoCalculateQuantities();
+            
+            // 绑定按钮事件
+            document.getElementById('calculateBtn').addEventListener('click', calculateTotal);
+            document.getElementById('exportBtn').addEventListener('click', exportToExcel);
+            document.getElementById('resetBtn').addEventListener('click', resetData);
+            document.getElementById('autoCalcBtn').addEventListener('click', autoCalculateQuantities);
+            document.getElementById('mobileToggle').addEventListener('click', toggleMobileView);
+            
+            // 监听客户信息变化
+            const customerInputs = ['area', 'bathroomCount', 'balconyCount', 'layout'];
+            customerInputs.forEach(inputId => {
+                document.getElementById(inputId).addEventListener('change', autoCalculateQuantities);
+            });
+        });
+    </script>
+</body>
+</html>
